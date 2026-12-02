@@ -1,15 +1,15 @@
-# Wekan for Univention
+# WeKan for Univention
 
-- [Wekan Univention-specific Feature Requests and Bug Reports](https://github.com/wekan/univention/issues),
+- [WeKan Univention-specific Feature Requests and Bug Reports](https://github.com/wekan/univention/issues),
   for example about integrations to Univention and other Univention App Center apps
-- [Wekan at Univention App Center](https://www.univention.com/products/univention-app-center/app-catalog/wekan/)
-- [Wekan Commercial Support](https://wekan.team)
+- [WeKan at Univention App Center](https://www.univention.com/products/univention-app-center/app-catalog/wekan/)
+- [WeKan Commercial Support](https://wekan.fi)
 
 ## General info about Wekan
 
-- [Wekan website](https://wekan.github.io)
-- [Wekan ChangeLog](https://github.com/wekan/wekan/blob/master/CHANGELOG.md)
-- [Wekan documentation](https://github.com/wekan/wekan/wiki)
+- [Wekan website](https://wekan.fi)
+- [Wekan ChangeLog](https://github.com/wekan/wekan/blob/main/CHANGELOG.md)
+- [Wekan documentation](https://wekan.fi/docs/)
 - [General Wekan Feature Requests and Bug Reports](https://github.com/wekan/wekan/issues)
 
 ## App Center installation and upgrade
@@ -24,6 +24,8 @@ A real UCS upgrade still needs acceptance testing.
 
 See [migration helper](component/migration/README.md) and the
 [remaining maintainer steps](https://github.com/wekan/wekan/blob/main/docs/Design/Autoupdate/UCS.md).
+
+Also see WeKan maintainer testing steps below at this readme, before granting approval.
 
 ## Repair legacy MongoDB
 
@@ -78,3 +80,38 @@ This repo contains Univention specific Wekan release files.
 │   └── wekan.meta
 └── README.md
 ```
+
+## For WeKan maintainer: How to test before granting approval
+
+This WeKan GitHub workflow releases WeKan and FerretDB amd64 docker containers to UCS App Center:
+
+https://github.com/wekan/wekan/actions/workflows/ucs.yml
+
+After that, test locally with VirtualBox UCS VM.
+
+**You can—and should—perform your own testing before granting approval.**
+“Approve for release” signifies your authorization for the app to be published.
+Following this, Univention will run its own automated tests and provide a final approval before the actual release.
+
+Their basic testing covers installation, uninstallation, and reinstallation,
+as well as ensuring that the application does not interfere with UCS services.
+**However, their standard tests do not verify specific WeKan features or the success of data migration.**
+[Univention approval process](https://docs.software-univention.de/app-center/5.2/en/lifecycle.html#two-way-approval)
+
+You can conduct your own testing as follows:
+
+1. Set up a separate UCS virtual machine for testing and take a snapshot.
+2. To test the update, first install WeKan 6.09 and add some test data.
+3. On the **test machine, logged in as the root user**, enable the Test App Center:
+```sh
+univention-install univention-appcenter-dev
+univention-app dev-use-test-appcenter
+univention-app update
+```
+4. Once the new version appears in the Test App Center, update WeKan using the **Upgrade** function within
+the UCS web-based management interface. No formal approval for release is required for this step.
+[Univention testing guide](https://docs.software-univention.de/app-center/5.2/en/lifecycle.html#testing)
+
+For this update, I would specifically recommend verifying the MongoDB → FerretDB migration, ensuring that
+boards and attachments remain intact, checking LDAP login functionality, and confirming that the application
+works correctly after a restart. You should also test a clean installation.
