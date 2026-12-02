@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -37,5 +39,32 @@ test('the group lookup is complete, so Domain Admins become WeKan admins', () =>
 test('a group filter is never enabled without a group name', () => {
   if (env.LDAP_GROUP_FILTER_ENABLE === 'true') {
     assert.ok(env.LDAP_GROUP_FILTER_GROUP_NAME, 'LDAP_GROUP_FILTER_GROUP_NAME');
+  }
+});
+
+test('the Node startup gate requires a file and starts WeKan in the same process', () => {
+  const block = compose.split('    container_name: wekan-app\n')[1];
+  const command = block.match(/^    command:\n      - \/usr\/local\/bin\/node\n      - --input-type=module\n      - -e\n      - \|\n((?:^ {8}[^\n]*\n)+)/m);
+  assert.ok(command);
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ucs-compose-gate-'));
+  try {
+    const marker = path.join(temp, 'marker');
+    const entrypoint = path.join(temp, 'entrypoint.mjs');
+    fs.writeFileSync(entrypoint, 'console.log(process.argv[1]);');
+    const script = command[1].replace(/^ {8}/gm, '')
+      .replace('/data/.ucs-migration-complete', marker).replace('/build/wekan-entrypoint.mjs', entrypoint);
+    const run = () => spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8' });
+    const missing = run();
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /UCS preinst migration has not completed/);
+    fs.mkdirSync(marker);
+    assert.equal(run().status, 1);
+    fs.rmdirSync(marker);
+    fs.writeFileSync(marker, '');
+    const present = run();
+    assert.equal(present.status, 0, present.stderr);
+    assert.equal(present.stdout.trim(), entrypoint);
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
   }
 });

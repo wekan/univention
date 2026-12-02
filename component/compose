@@ -185,16 +185,23 @@ services:
     # Image was: quay.io/wekan/wekan-gantt-gpl:v6.09
     # Image was: docker.software-univention.de/wekan-wekan:6.09
     # Image was: docker.software-univention.de/wekan-wekan:6.09-ucs1
-    image: ghcr.io/wekan/wekan:v12.28
+    # Image was: ghcr.io/wekan/wekan:v12.28
+    image: ghcr.io/wekan/wekan:v13.39
     container_name: wekan-app
     restart: always
     # Fail closed until the offline migration and file verification have passed.
     command:
-      - bash
-      - -ec
+      - /usr/local/bin/node
+      - --input-type=module
+      - -e
       - |
-        test -f /data/.ucs-migration-complete || { echo 'UCS preinst migration has not completed'; exit 1; }
-        exec bash /build/wekan-entrypoint.sh
+        import { statSync } from 'node:fs';
+        if (!statSync('/data/.ucs-migration-complete', { throwIfNoEntry: false })?.isFile()) {
+          console.error('UCS preinst migration has not completed');
+          process.exit(1);
+        }
+        process.argv[1] = '/build/wekan-entrypoint.mjs';
+        await import(process.argv[1]);
     ports:
       - 8080:8080
     environment:

@@ -13,9 +13,9 @@ while [ "$#" -gt 0 ]; do
 done
 base=/var/lib/univention-appcenter/apps/wekan/data
 target="$base/ferretdb"
-image=ghcr.io/wekan/wekan:v12.28
+image=ghcr.io/wekan/wekan:v13.39
 dbimage=ghcr.io/wekan/ferretdb:v1.92.0
-helper=ghcr.io/wekan/wekan-ucs-migration:v12.28
+helper=ghcr.io/wekan/wekan:v13.39
 mkdir -p "$base/tmp"
 export TMPDIR="$base/tmp"
 exec 9>"$base/.ucs-migration.lock"
@@ -46,14 +46,15 @@ trap 'exit 143' TERM
 docker pull "$image"
 docker pull "$dbimage"
 docker pull "$helper"
+docker run --rm --entrypoint /usr/local/bin/node "$image" /opt/ucs-migration/start.mjs --check
 if [ -z "$old_version" ]; then
     # A new install must not silently adopt an old unconverted database directory.
     if [ -d "$base/db" ] && [ -n "$(ls -A "$base/db")" ]; then
         echo 'Existing MongoDB data requires an upgrade, not a fresh install' >&2; exit 1
     fi
     mkdir -p "$target"
-    docker run --rm --user 0 -v "$target:/data" -v "$base/tmp:/ucs-tmp" "$image" bash -ec \
-      'mkdir -p /data/files/db; touch /data/.ucs-migration-complete; chown -R wekan:wekan /data; chown -R 1000:1000 /data/files/db; chmod 1777 /ucs-tmp'
+    docker run --rm --user 0 -v "$target:/data" -v "$base/tmp:/ucs-tmp" --entrypoint /usr/local/bin/node "$image" -e \
+      'const fs = require("fs"), path = require("path"); const own = (p, u, g) => { fs.lchownSync(p, u, g); if (fs.lstatSync(p).isDirectory()) for (const n of fs.readdirSync(p)) own(path.join(p, n), u, g); }; fs.mkdirSync("/data/files/db", { recursive: true }); fs.closeSync(fs.openSync("/data/.ucs-migration-complete", "a")); fs.utimesSync("/data/.ucs-migration-complete", new Date(), new Date()); own("/data", 999, 999); own("/data/files/db", 1000, 1000); fs.chmodSync("/ucs-tmp", 0o1777);'
     success=true
     exit 0
 fi
@@ -83,8 +84,8 @@ test "$((free_kb * 1024))" -gt "$((source_bytes * 3 + 1073741824))"
 stamp=$(date -u +%Y%m%dT%H%M%SZ)-$$
 if [ -e "$target" ]; then mv "$target" "$base/ferretdb-before-$stamp"; fi
 mkdir -p "$target/files/db" "$base/dump/ucs-$stamp"
-docker run --rm --user 0 -v "$target:/data" -v "$base/tmp:/ucs-tmp" "$image" bash -ec \
-    'chown -R wekan:wekan /data; chown -R 1000:1000 /data/files/db; chmod 1777 /ucs-tmp'
+docker run --rm --user 0 -v "$target:/data" -v "$base/tmp:/ucs-tmp" --entrypoint /usr/local/bin/node "$image" -e \
+    'const fs = require("fs"), path = require("path"); const own = (p, u, g) => { fs.lchownSync(p, u, g); if (fs.lstatSync(p).isDirectory()) for (const n of fs.readdirSync(p)) own(path.join(p, n), u, g); }; own("/data", 999, 999); own("/data/files/db", 1000, 1000); fs.chmodSync("/ucs-tmp", 0o1777);'
 # Back up the rendered UCR configuration (contains secrets; keep private).
 cp -a /var/lib/univention-appcenter/apps/wekan/compose "$base/dump/ucs-$stamp/compose"
 docker inspect wekan-app > "$base/dump/ucs-$stamp/wekan-app.json"
@@ -104,10 +105,10 @@ db_started=true
 worker_started=true
 docker run --name wekan-ucs-migration --label wekan.ucs-migration=1 --user 0 \
     --network container:wekan-ucs-migration-db \
-    -v /var/run/docker.sock:/var/run/docker.sock -v "$target:/data" "$helper"
+    -v /var/run/docker.sock:/var/run/docker.sock -v "$target:/data" "$helper" /usr/local/bin/node /opt/ucs-migration/start.mjs
 test -f "$target/.ucs-migration-complete"
-docker run --rm --user 0 -v "$target:/data" -v "$base/tmp:/ucs-tmp" "$image" bash -ec \
-    'chown -R wekan:wekan /data; chown -R 1000:1000 /data/files/db; chmod 1777 /ucs-tmp'
+docker run --rm --user 0 -v "$target:/data" -v "$base/tmp:/ucs-tmp" --entrypoint /usr/local/bin/node "$image" -e \
+    'const fs = require("fs"), path = require("path"); const own = (p, u, g) => { fs.lchownSync(p, u, g); if (fs.lstatSync(p).isDirectory()) for (const n of fs.readdirSync(p)) own(path.join(p, n), u, g); }; own("/data", 999, 999); own("/data/files/db", 1000, 1000); fs.chmodSync("/ucs-tmp", 0o1777);'
 # Cleanup is part of success, not a best-effort step: only two services may remain.
 docker rm wekan-ucs-migration
 worker_started=false

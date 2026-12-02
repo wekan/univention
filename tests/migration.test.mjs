@@ -70,7 +70,7 @@ if (a[0] === 'exec' && a.includes('mongodump')) {
   if (process.env.TEST_MODE === 'dump-fail') process.exit(1);
   fs.mkdirSync(path.join(base, a[a.indexOf('--out')+1], 'wekan'), { recursive: true });
 }
-if (a[0] === 'run' && a.some(arg => arg.includes('touch /data/.ucs-migration-complete'))) {
+if (a[0] === 'run' && a.some(arg => arg.includes('fs.openSync("/data/.ucs-migration-complete"'))) {
   fs.mkdirSync(path.join(base, 'ferretdb/files/db'), { recursive: true });
   fs.writeFileSync(path.join(base, 'ferretdb/.ucs-migration-complete'), 'fresh');
 }
@@ -137,7 +137,9 @@ test('installed compose contains only WeKan and FerretDB and preserves UCS LDAP'
   assert.match(source, /--sqlite-url=file:\/state\//);
   assert.match(source, /LDAP_HOST=@%@ldap\/server\/name@%@/);
   assert.match(source, /WRITABLE_PATH=\/data/);
-  assert.match(source, /test -f \/data\/\.ucs-migration-complete/);
+  assert.match(source, /statSync\('\/data\/\.ucs-migration-complete'/);
+  assert.match(source, /await import\(process\.argv\[1\]\)/);
+  assert.doesNotMatch(source, /wekan-entrypoint\.sh|^      - bash$/m);
   assert.doesNotMatch(source, /docker\.sock|mongod |wekan-ucs-migration:/);
 });
 
@@ -177,5 +179,5 @@ test('compose retains every historical image comment and old active image', () =
   assert.doesNotMatch(current, /ghcr.io\/ferretdb\/|\/build\/ferretdb/);
   const hook = fs.readFileSync(new URL('../component/preinst', import.meta.url), 'utf8');
   assert.ok(hook.includes('"$target/files/db:/state" "$dbimage"'));
-  assert.ok(hook.includes('chown -R 1000:1000 /data/files/db'));
+  assert.ok(hook.includes('own("/data/files/db", 1000, 1000)'));
 });

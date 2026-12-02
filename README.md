@@ -12,12 +12,14 @@
 - [Wekan documentation](https://github.com/wekan/wekan/wiki)
 - [General Wekan Feature Requests and Bug Reports](https://github.com/wekan/wekan/issues)
 
-## Prepared 12.28 portal upgrade
+## App Center installation and upgrade
 
 The new `component/compose` uses two services: WeKan and FerretDB SQLite.
 `component/preinst` automatically backs up and migrates a 6.09 installation during
 the UCS App Center upgrade, moving attachments and avatars to filesystem storage.
-The helper image must be built/published and the hooks registered before release.
+The versioned WeKan image contains the migration helper. Register the prepared
+hooks and Compose file together. Compose checks for the migration marker and
+starts the Node entrypoint included in the shell-free WeKan image.
 A real UCS upgrade still needs acceptance testing.
 
 See [migration helper](component/migration/README.md) and the
