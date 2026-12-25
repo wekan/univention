@@ -23,13 +23,13 @@ starts the Node entrypoint included in the shell-free WeKan image.
 A real UCS upgrade still needs acceptance testing.
 
 See [migration helper](component/migration/README.md) and the
-[remaining maintainer steps](https://github.com/wekan/wekan/blob/main/docs/Design/Autoupdate/UCS.md).
+[remaining maintainer steps](https://wekan.fi/docs/Platforms/FOSS/Container/Docker/UCS/).
 
 Also see WeKan maintainer testing steps below at this readme, before granting approval.
 
 ## Repair legacy MongoDB
 
-https://github.com/wekan/wekan/wiki/Repair-MongoDB
+https://wekan.fi/docs/Backup/Repair-MongoDB/
 
 ## About this repo
 

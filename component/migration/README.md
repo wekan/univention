@@ -12,7 +12,7 @@ docker build -f component/migration/Dockerfile -t ghcr.io/wekan/wekan-ucs-migrat
 The human maintainer must publish this image and register `preinst`, `compose`,
 `inst`, `uinst`, `test` and the administrator READMEs in the new App Center version.
 The full remaining release/test checklist is in
-[WeKan's UCS design document](https://github.com/wekan/wekan/blob/main/docs/Design/Autoupdate/UCS.md).
+[WeKan's UCS design document](https://wekan.fi/docs/Platforms/FOSS/Container/Docker/UCS/).
 No real UCS upgrade or Docker image build has been validated here yet.
 
 The helper uses the host Docker socket only while migrating, to execute the
